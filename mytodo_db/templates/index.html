@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나만의 투두 리스트</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #a855f7;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --success-color: #22c55e;
+            --danger-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2rem;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--text-color);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-color);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger-color);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            margin-top: 10px;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Todo List Styles */
+        .todo-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .todo-input-group input {
+            flex: 1;
+        }
+
+        .todo-input-group button {
+            width: auto;
+            padding: 0 24px;
+        }
+
+        .todo-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* 드래그 앤 드롭 고스트 클래스 */
+        .sortable-ghost {
+            opacity: 0.4;
+            background: var(--primary-color);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .todo-content {
+            flex: 1;
+            margin-right: 15px;
+            cursor: pointer;
+        }
+
+        .todo-content.completed {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            background: transparent;
+            padding: 8px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+
+        .btn-delete {
+            color: var(--danger-color);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .btn-delete:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .user-greeting {
+            font-size: 1rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .logout-btn {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .back-btn {
+            background: transparent;
+            text-align: left;
+            padding: 0;
+            margin-bottom: 20px;
+            color: var(--text-muted);
+            width: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 인증 컨테이너 -->
+    <div class="container" id="auth-container">
+        <h1 id="auth-title">환영합니다</h1>
+        <form id="auth-form">
+            <div class="form-group">
+                <label for="username">아이디</label>
+                <input type="text" id="username" required placeholder="아이디를 입력하세요">
+            </div>
+            <div class="form-group">
+                <label for="password">비밀번호</label>
+                <input type="password" id="password" required placeholder="비밀번호를 입력하세요">
+            </div>
+            <button type="submit" class="btn-primary" id="submit-btn">로그인</button>
+        </form>
+        <button class="btn-secondary" id="toggle-auth">계정이 없으신가요? 회원가입</button>
+    </div>
+
+    <!-- 메인 앱 컨테이너 -->
+    <div class="container hidden" id="app-container">
+        <div class="header-actions">
+            <span class="user-greeting" id="user-display" title="내 정보 수정">사용자님</span>
+            <button class="logout-btn" id="logout-btn">로그아웃</button>
+        </div>
+        <h1>할 일 목록</h1>
+
+        <div class="todo-input-group">
+            <input type="text" id="new-todo" placeholder="할 일을 입력하세요...">
+            <button type="button" class="btn-primary" id="add-todo-btn">+</button>
+        </div>
+
+        <ul class="todo-list" id="todo-list">
+            <!-- 할 일 목록이 여기에 표시됩니다 -->
+        </ul>
+    </div>
+
+    <!-- 내 정보 컨테이너 -->
+    <div class="container hidden" id="mypage-container">
+        <button class="back-btn" id="back-to-app">← 돌아가기</button>
+        <h1>내 정보 수정</h1>
+        <div class="form-group">
+            <label for="new-password">새 비밀번호</label>
+            <input type="password" id="new-password" placeholder="변경할 비밀번호 입력">
+        </div>
+        <button class="btn-primary" id="update-user-btn">비밀번호 변경</button>
+        <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 20px 0;">
+        <button class="btn-danger" id="delete-user-btn">회원 탈퇴 (계정 삭제)</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script>
+        // 상태 변수
+        let isLoginMode = true;
+        let currentUser = null;
+        let token = localStorage.getItem('todo_token'); // 토큰 로드
+        let sortable = null;
+
+        // DOM 요소
+        const authContainer = document.getElementById('auth-container');
+        const appContainer = document.getElementById('app-container');
+        const mypageContainer = document.getElementById('mypage-container');
+
+        const authForm = document.getElementById('auth-form');
+        const authTitle = document.getElementById('auth-title');
+        const submitBtn = document.getElementById('submit-btn');
+        const toggleAuthBtn = document.getElementById('toggle-auth');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        const logoutBtn = document.getElementById('logout-btn');
+        const userDisplay = document.getElementById('user-display');
+        const todoList = document.getElementById('todo-list');
+        const newTodoInput = document.getElementById('new-todo');
+        const addTodoBtn = document.getElementById('add-todo-btn');
+
+        const backToAppBtn = document.getElementById('back-to-app');
+        const updateUserBtn = document.getElementById('update-user-btn');
+        const deleteUserBtn = document.getElementById('delete-user-btn');
+        const newPasswordInput = document.getElementById('new-password');
+
+        // 이벤트 리스너
+        toggleAuthBtn.addEventListener('click', toggleAuthMode);
+        authForm.addEventListener('submit', handleAuth);
+        logoutBtn.addEventListener('click', handleLogout);
+        addTodoBtn.addEventListener('click', addTodo);
+        newTodoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        userDisplay.addEventListener('click', showMyPage);
+        backToAppBtn.addEventListener('click', showApp);
+        updateUserBtn.addEventListener('click', updateUser);
+        deleteUserBtn.addEventListener('click', deleteUser);
+
+        // 초기 실행
+        if (token) {
+            // 토큰이 있으면 앱 화면으로 이동 (유효성 검사는 API 호출 시 401로 처리됨)
+            currentUser = localStorage.getItem('todo_username');
+            showApp();
+        } else {
+            showAuth();
+        }
+
+        // 인증 헤더 생성 함수 (중요: 토큰 포함)
+        function getAuthHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            };
+        }
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            authTitle.textContent = isLoginMode ? '환영합니다' : '회원가입';
+            submitBtn.textContent = isLoginMode ? '로그인' : '가입하기';
+            toggleAuthBtn.textContent = isLoginMode ? '계정이 없으신가요? 회원가입' : '이미 계정이 있으신가요? 로그인';
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const username = usernameInput.value;
+            const password = passwordInput.value;
+            const endpoint = isLoginMode ? '/login' : '/register';
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    if (isLoginMode) {
+                        token = data.token;
+                        currentUser = data.username;
+                        localStorage.setItem('todo_token', token);
+                        localStorage.setItem('todo_username', currentUser);
+                        showApp();
+                    } else {
+                        alert('회원가입이 완료되었습니다! 로그인해주세요.');
+                        toggleAuthMode();
+                    }
+                } else {
+                    alert(data.error || '오류가 발생했습니다.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('서버 연결 실패');
+            }
+        }
+
+        async function handleLogout() {
+            if (!confirm('로그아웃 하시겠습니까?')) return;
+            try {
+                await fetch('/logout', {
+                    method: 'POST',
+                    headers: getAuthHeaders()
+                });
+            } catch (error) {
+                console.error('Logout failed:', error);
+            } finally {
+                // 클라이언트 측 로그아웃 처리
+                token = null;
+                currentUser = null;
+                localStorage.removeItem('todo_token');
+                localStorage.removeItem('todo_username');
+                showAuth();
+            }
+        }
+
+        function showApp() {
+            authContainer.classList.add('hidden');
+            mypageContainer.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            userDisplay.textContent = (currentUser || '사용자') + '님';
+            fetchTodos();
+            initSortable();
+        }
+
+        function showAuth() {
+            appContainer.classList.add('hidden');
+            mypageContainer.classList.add('hidden');
+            authContainer.classList.remove('hidden');
+            usernameInput.value = '';
+            passwordInput.value = '';
+            todoList.innerHTML = '';
+        }
+
+        function showMyPage() {
+            appContainer.classList.add('hidden');
+            mypageContainer.classList.remove('hidden');
+            newPasswordInput.value = '';
+        }
+
+        function initSortable() {
+            if (sortable) sortable.destroy();
+            sortable = Sortable.create(todoList, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onEnd: function () {
+                    saveOrder();
+                }
+            });
+        }
+
+        async function saveOrder() {
+            const items = Array.from(todoList.children);
+            const order = items.map(item => parseInt(item.dataset.id));
+
+            try {
+                await fetch('/todos/reorder', {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ order })
+                });
+            } catch (error) {
+                console.error('Error saving order:', error);
+            }
+        }
+
+        async function fetchTodos() {
+            try {
+                const response = await fetch('/todos', {
+                    headers: getAuthHeaders()
+                });
+
+                if (response.ok) {
+                    const todos = await response.json();
+                    renderTodos(todos);
+                } else if (response.status === 401) {
+                    // 토큰 만료 등
+                    alert('세션이 만료되었습니다. 다시 로그인해주세요.');
+                    handleLogout();
+                }
+            } catch (error) {
+                console.error('Error fetching todos:', error);
+            }
+        }
+
+        function renderTodos(todos) {
+            todoList.innerHTML = '';
+            todos.forEach(todo => {
+                const li = document.createElement('li');
+                li.className = 'todo-item';
+                li.dataset.id = todo.todo_id; // 드래그 앤 드롭을 위한 ID 저장
+
+                li.innerHTML = `
+                    <div style="display:flex; align-items:center; flex:1;">
+                        <input type="checkbox" ${todo.is_completed ? 'checked' : ''} 
+                            onchange="toggleTodo(${todo.todo_id}, this.checked)"
+                            style="margin-right: 10px; width: 20px; height: 20px; cursor: pointer;">
+                        <span class="todo-content ${todo.is_completed ? 'completed' : ''}" 
+                            onclick="enableEditing(this, ${todo.todo_id})">
+                            ${escapeHtml(todo.content)}
+                        </span>
+                    </div>
+                    <div class="todo-actions">
+                        <button class="btn-icon btn-delete" onclick="deleteTodo(${todo.todo_id})">
+                            ✕
+                        </button>
+                    </div>
+                `;
+                todoList.appendChild(li);
+            });
+        }
+
+        function enableEditing(element, id) {
+            const currentText = element.innerText;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentText;
+            input.className = 'edit-input'; // 스타일링 필요 시 추가
+            input.style.width = '100%';
+            input.style.background = 'rgba(0,0,0,0.2)';
+            input.style.border = '1px solid var(--primary-color)';
+            input.style.color = 'white';
+            input.style.padding = '4px 8px';
+            input.style.borderRadius = '4px';
+
+            input.onblur = async () => {
+                const newText = input.value.trim();
+                if (newText && newText !== currentText) {
+                    await updateTodoContent(id, newText);
+                }
+                // 다시 span으로 되돌리기 (업데이트 후 리렌더링 되므로 생략 가능하지만 UX상 즉시 반영)
+                fetchTodos();
+            };
+
+            input.onkeypress = (e) => {
+                if (e.key === 'Enter') input.blur();
+            };
+
+            element.replaceWith(input);
+            input.focus();
+        }
+
+        async function updateTodoContent(id, content) {
+            try {
+                await fetch(`/todos/${id}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ content })
+                });
+            } catch (error) {
+                console.error('Error updating content:', error);
+            }
+        }
+
+        async function addTodo(e) {
+            if (e) e.preventDefault(); // 기본 동작 방지
+
+            const content = newTodoInput.value.trim();
+            if (!content) {
+                alert('할 일을 입력해주세요.'); // 빈 입력값에 대한 피드백 추가
+                newTodoInput.focus();
+                return;
+            }
+
+            try {
+                const response = await fetch('/todos', {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ content })
+                });
+
+                if (response.ok) {
+                    newTodoInput.value = '';
+                    fetchTodos();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || '추가 실패');
+                }
+            } catch (error) {
+                console.error('Error adding todo:', error);
+                alert('서버 연결 오류가 발생했습니다.');
+            }
+        }
+
+        async function toggleTodo(id, isCompleted) {
+            try {
+                const response = await fetch(`/todos/${id}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ is_completed: isCompleted })
+                });
+
+                if (response.ok) {
+                    fetchTodos();
+                }
+            } catch (error) {
+                console.error('Error updating todo:', error);
+            }
+        }
+
+        async function deleteTodo(id) {
+            if (!confirm('정말 삭제하시겠습니까?')) return;
+
+            try {
+                const response = await fetch(`/todos/${id}`, {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
+
+                if (response.ok) {
+                    fetchTodos();
+                }
+            } catch (error) {
+                console.error('Error deleting todo:', error);
+            }
+        }
+
+        async function updateUser() {
+            const newPassword = newPasswordInput.value;
+            if (!newPassword) {
+                alert('새 비밀번호를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/users/me', {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ password: newPassword })
+                });
+
+                if (response.ok) {
+                    alert('비밀번호가 변경되었습니다.');
+                    newPasswordInput.value = '';
+                } else {
+                    alert('변경 실패');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function deleteUser() {
+            if (!confirm('정말로 탈퇴하시겠습니까? 모든 데이터가 삭제됩니다.')) return;
+
+            try {
+                const response = await fetch('/users/me', {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
+
+                if (response.ok) {
+                    alert('탈퇴되었습니다.');
+                    token = null;
+                    localStorage.removeItem('todo_token');
+                    localStorage.removeItem('todo_username');
+                    showAuth();
+                } else {
+                    alert('탈퇴 실패');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 전역 함수 노출
+        window.toggleTodo = toggleTodo;
+        window.deleteTodo = deleteTodo;
+        window.enableEditing = enableEditing;
+    </script>
+</body>
+
+</html>
